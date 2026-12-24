@@ -1,0 +1,8 @@
+node_modules/
+dist/
+bin/
+obj/
+*.tgz
+.DS_Store
+CLAUDE.md
+claudedocs/
