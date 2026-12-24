@@ -20,12 +20,11 @@ export default defineConfig({
     emptyOutDir: true,
     minify: false,
     lib: {
-      entry: resolve(import.meta.dirname, 'src/index.ts'),
+      entry: ['index', 'viewer'].map((name) => resolve(import.meta.dirname, `src/${name}.ts`)),
       formats: ['es'],
-      fileName: (format, entry) => {
-        return format === 'es' ? 'index.js' : `${entry}.${format}.js`;
-      }
+      fileName: (_format, entry) => `${entry}.js`,
     },
+    rollupOptions: { external: [/^lit/, /^@iyulab\//], output: { chunkFileNames: 'share-[hash].js' } },
   },
   plugins: [
     dts({

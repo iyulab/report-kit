@@ -5,7 +5,7 @@
     "module": "ESNext",
     "lib": ["ESNext","DOM","DOM.Iterable"],
     "moduleResolution": "Bundler",
-    "types": ["node"],
+    "types": ["vite/client", "node"],
 
     // Strictness
     "strict": true,
@@ -34,6 +34,7 @@
     // Other
     // skipLibCheck stays off on purpose: a dependency whose public types do not stand on their own fails here first.
     "useDefineForClassFields": false,
+    "experimentalDecorators": true,
     "preserveSymlinks": true
   },
   "include": [
