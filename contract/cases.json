@@ -1,0 +1,382 @@
+[
+  {
+    "name": "every field",
+    "does": "read",
+    "input": "---\ntitle: Weekly check\nissue: 2026-W51\nperiod: {\"from\": \"2026-12-14\", \"to\": \"2026-12-20\"}\nmade: 2026-12-21T06:00:12+09:00\nstate: ready\nsources: [{\"title\": \"Records\", \"url\": \"https://example.com\"}]\n---\n# Body\n",
+    "expect": {
+      "title": "Weekly check",
+      "issue": "2026-W51",
+      "period": {
+        "from": "2026-12-14",
+        "to": "2026-12-20"
+      },
+      "made": "2026-12-21T06:00:12+09:00",
+      "state": "ready",
+      "problems": [],
+      "sources": [
+        {
+          "title": "Records",
+          "url": "https://example.com"
+        }
+      ],
+      "extra": {},
+      "unread": [],
+      "body": "# Body\n"
+    }
+  },
+  {
+    "name": "markdown without a header is a report",
+    "does": "read",
+    "input": "Intro\n\n## The **first** `heading` ##\n",
+    "expect": {
+      "title": "The first heading",
+      "issue": null,
+      "period": null,
+      "made": null,
+      "state": "ready",
+      "sources": [],
+      "unread": [],
+      "body": "Intro\n\n## The **first** `heading` ##\n"
+    }
+  },
+  {
+    "name": "a heading shown in code is not the title",
+    "does": "read",
+    "input": "```\n# no\n```\n# yes",
+    "expect": {
+      "title": "yes"
+    }
+  },
+  {
+    "name": "no title and no heading: the issue names it",
+    "does": "read",
+    "input": "---\nissue: 2026-12\n---\ntext",
+    "expect": {
+      "title": "2026-12",
+      "body": "text"
+    }
+  },
+  {
+    "name": "a text that begins with a rule keeps it",
+    "does": "read",
+    "input": "---\nNot a field\n---\ntext",
+    "expect": {
+      "body": "---\nNot a field\n---\ntext",
+      "unread": []
+    }
+  },
+  {
+    "name": "a header that never ends is body",
+    "does": "read",
+    "input": "---\ntitle: a\ntext",
+    "expect": {
+      "title": "",
+      "body": "---\ntitle: a\ntext"
+    }
+  },
+  {
+    "name": "fields the contract does not name are kept",
+    "does": "read",
+    "input": "---\nplant: 3\ntags: [\"a\", \"b\"]\n---\n",
+    "expect": {
+      "extra": {
+        "plant": "3",
+        "tags": [
+          "a",
+          "b"
+        ]
+      },
+      "unread": []
+    }
+  },
+  {
+    "name": "lines that are not fields are reported",
+    "does": "read",
+    "input": "---\ntitle: a\n  - nested\nsources: [broken\nmade: yesterday\ntitle: b\n---\n",
+    "expect": {
+      "title": "a",
+      "sources": [],
+      "made": null,
+      "unread": [
+        "  - nested",
+        "sources: [broken",
+        "made: yesterday",
+        "title: b"
+      ]
+    }
+  },
+  {
+    "name": "an unknown state is not ready",
+    "does": "read",
+    "input": "---\nstate: fine\n---\n",
+    "expect": {
+      "state": "flawed",
+      "unread": [
+        "state: fine"
+      ]
+    }
+  },
+  {
+    "name": "blank lines and comments in the header",
+    "does": "read",
+    "input": "---\ntitle: a\n\n# note\nissue: b\n---\n",
+    "expect": {
+      "title": "a",
+      "issue": "b",
+      "unread": []
+    }
+  },
+  {
+    "name": "quoted text",
+    "does": "read",
+    "input": "---\ntitle: \"a: \\\"b\\\"\"\n---\n",
+    "expect": {
+      "title": "a: \"b\""
+    }
+  },
+  {
+    "name": "Windows line ends and a byte order mark",
+    "does": "read",
+    "input": "﻿---\r\ntitle: a\r\n---\r\nx\r\ny",
+    "expect": {
+      "title": "a",
+      "body": "x\ny"
+    }
+  },
+  {
+    "name": "a failed issue",
+    "does": "read",
+    "input": "---\nissue: 2026-W50\nstate: failed\nproblems: [{\"code\": \"no-data\", \"text\": \"No records\"}]\n---\n",
+    "expect": {
+      "state": "failed",
+      "problems": [
+        {
+          "code": "no-data",
+          "text": "No records"
+        }
+      ],
+      "body": ""
+    }
+  },
+  {
+    "name": "the header comes first, in one order",
+    "does": "write",
+    "input": {
+      "body": "# Body\n",
+      "state": "ready",
+      "title": "Weekly check",
+      "issue": "2026-W51",
+      "period": {
+        "from": "2026-12-14",
+        "to": "2026-12-20"
+      }
+    },
+    "expect": "---\ntitle: Weekly check\nissue: 2026-W51\nperiod: { \"from\": \"2026-12-14\", \"to\": \"2026-12-20\" }\nstate: ready\n---\n# Body\n"
+  },
+  {
+    "name": "a header in the body stays body",
+    "does": "write",
+    "input": {
+      "body": "---\nstate: ready\n---\nx",
+      "state": "failed"
+    },
+    "expect": "---\nstate: failed\n---\n---\nstate: ready\n---\nx"
+  },
+  {
+    "name": "text YAML would read as something else is quoted",
+    "does": "write",
+    "input": {
+      "body": "",
+      "title": "Costs: west",
+      "extra": {
+        "a": "yes",
+        "b": "12",
+        "c": "# x",
+        "d": "a\nb",
+        "e": ""
+      }
+    },
+    "expect": "---\ntitle: \"Costs: west\"\nstate: ready\na: \"yes\"\nb: \"12\"\nc: \"# x\"\nd: \"a\\nb\"\ne: \"\"\n---\n"
+  },
+  {
+    "name": "a number in hexadecimal and a line separator",
+    "does": "write",
+    "input": {
+      "body": "",
+      "extra": {
+        "a": "0x1f",
+        "b": "가\u2028나"
+      }
+    },
+    "expect": "---\nstate: ready\na: \"0x1f\"\nb: \"가\\u2028나\"\n---\n"
+  },
+  {
+    "name": "reasoning at the start",
+    "does": "clean",
+    "input": "<think>\nhm ```\n</think>\n\n# Report",
+    "expect": "# Report"
+  },
+  {
+    "name": "reasoning whose beginning was cut away",
+    "does": "clean",
+    "input": "hm, so\n</think>\n# Report",
+    "expect": "# Report"
+  },
+  {
+    "name": "reasoning in the middle",
+    "does": "clean",
+    "input": "# A\n<think>hm</think>\nb",
+    "expect": "# A\n\nb"
+  },
+  {
+    "name": "tags shown in code stay",
+    "does": "clean",
+    "input": "Use `<think>` and `</think>`.\n\n```\n</think>\n```",
+    "expect": "Use `<think>` and `</think>`.\n\n```\n</think>\n```"
+  },
+  {
+    "name": "reasoning that never ends is left",
+    "does": "clean",
+    "input": "# A\n<think>hm",
+    "expect": "# A\n<think>hm"
+  },
+  {
+    "name": "a good body",
+    "does": "check",
+    "input": "# A\n\n```figure\n{\"kind\": \"bar\"}\n```\n\n```js\nlet a;\n```",
+    "expect": []
+  },
+  {
+    "name": "too short",
+    "does": "check",
+    "input": "abc",
+    "minLength": 50,
+    "expect": [
+      "empty"
+    ]
+  },
+  {
+    "name": "stops inside a fence",
+    "does": "check",
+    "input": "# A\n```figure\n{\"kind\":",
+    "expect": [
+      "open-fence"
+    ]
+  },
+  {
+    "name": "stops inside its reasoning",
+    "does": "check",
+    "input": "# A\n<think>hm",
+    "expect": [
+      "open-reasoning"
+    ]
+  },
+  {
+    "name": "a block that is not JSON and one without a kind",
+    "does": "check",
+    "input": "```figure\n{a}\n```\n```figure\n{}\n```",
+    "expect": [
+      "bad-block",
+      "bad-block"
+    ]
+  },
+  {
+    "name": "JSON that is not an object",
+    "does": "check",
+    "input": "```figure\nnull\n```\n```figure\n[]\n```",
+    "expect": [
+      "bad-block",
+      "bad-block"
+    ]
+  },
+  {
+    "name": "a longer fence may show a shorter one",
+    "does": "check",
+    "input": "````md\n```js\n````",
+    "expect": []
+  },
+  {
+    "name": "tildes",
+    "does": "check",
+    "input": "~~~figure\n{}\n~~~\n~~~\n```\n~~~",
+    "expect": [
+      "bad-block"
+    ]
+  },
+  {
+    "name": "marks in a line of text are not a fence",
+    "does": "check",
+    "input": "Use ``` to open one, or ```a```.\n```a```",
+    "expect": []
+  },
+  {
+    "name": "a fence in a list",
+    "does": "check",
+    "input": "1. one\n\n   ```figure\n   {\"kind\": \"a\"}\n   ```\n   - two\n     ```figure\n     {}\n     ```",
+    "expect": [
+      "bad-block"
+    ]
+  },
+  {
+    "name": "a fence on the line of the list mark",
+    "does": "check",
+    "input": "- ```figure\n  {}\n  ```",
+    "expect": [
+      "bad-block"
+    ]
+  },
+  {
+    "name": "a fence in a quote ends with the quote",
+    "does": "check",
+    "input": "> ```js\n> a\n\nText",
+    "expect": []
+  },
+  {
+    "name": "a fence in a list ends with the list",
+    "does": "check",
+    "input": "- a\n  ```js\n  b\n\nText",
+    "expect": []
+  },
+  {
+    "name": "marks indented as code are not a fence",
+    "does": "check",
+    "input": "Text\n\n    ```\n",
+    "expect": []
+  },
+  {
+    "name": "a fence in a quote in a list",
+    "does": "check",
+    "input": "- a\n  > ```figure\n  > {}\n  > ```",
+    "expect": [
+      "bad-block"
+    ]
+  },
+  {
+    "name": "a list whose text goes on without indentation",
+    "does": "check",
+    "input": "1. one\ntwo\n\n    ```figure\n    {}\n    ```",
+    "expect": [
+      "bad-block"
+    ]
+  },
+  {
+    "name": "a list indented by a tab",
+    "does": "check",
+    "input": "- a\n\n\t```figure\n\t{}\n\t```",
+    "expect": [
+      "bad-block"
+    ]
+  },
+  {
+    "name": "only the block that cannot be drawn",
+    "does": "demote",
+    "input": "# A\n```figure\n{}\n```\n```figure\n{\"kind\": \"a\"}\n```",
+    "expect": "# A\n```json\n{}\n```\n```figure\n{\"kind\": \"a\"}\n```"
+  },
+  {
+    "name": "inside a list",
+    "does": "demote",
+    "input": "- a\n  ~~~ figure x\n  {\n  ~~~",
+    "expect": "- a\n  ~~~json\n  {\n  ~~~"
+  }
+]

@@ -1,0 +1,51 @@
+{
+  "name": "@iyulab/report-kit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reports written on a schedule: one markdown document contract, read, written and checked",
+  "keywords": [
+    "report",
+    "markdown",
+    "front-matter",
+    "llm",
+    "validation"
+  ],
+  "license": "MIT",
+  "author": "iyulab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iyulab/report-kit.git"
+  },
+  "files": [
+    "dist",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@microsoft/api-extractor": "^7.60.2",
+    "@types/node": "^26.6.11",
+    "typescript": "^6.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "^5.1.2"
+  }
+}

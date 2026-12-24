@@ -1,0 +1,48 @@
+{
+  "compilerOptions": {
+    // Compiler
+    "target": "ESNext",
+    "module": "ESNext",
+    "lib": ["ESNext","DOM","DOM.Iterable"],
+    "moduleResolution": "Bundler",
+    "types": ["node"],
+
+    // Strictness
+    "strict": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "noImplicitReturns": true,
+    "strictBindCallApply": true,
+    "strictFunctionTypes": true,
+    "strictPropertyInitialization": true,
+
+    // Code quality
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+
+    // Modules
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+
+    // Output
+    "noEmit": true,
+
+    // Other
+    // skipLibCheck stays off on purpose: a dependency whose public types do not stand on their own fails here first.
+    "useDefineForClassFields": false,
+    "preserveSymlinks": true
+  },
+  "include": [
+    "src/**/*",
+    "tests/**/*",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
+}

@@ -3,7 +3,8 @@
 A shared home for reports that are written on a schedule and read in an app: one document contract, a viewer, static output, and
 the bookkeeping of when each issue is due.
 
-**Status: design.** Nothing is published yet. This page states what the kit is for and where it stops; the API is not decided.
+**Status: early.** The document contract is written and tested. The viewer, the static output and the issues are not there yet, and
+nothing is published.
 
 ## What it is for
 
@@ -18,6 +19,67 @@ every month. Apps that show such reports tend to build the same four parts. repo
 | Issues (.NET) | Which issues are due, catching up on missed ones, recording the ones that could not be made; one failure does not hold back the rest |
 
 The parts can be used separately. An app that only needs static output does not take the viewer.
+
+## The document
+
+A report is markdown with a header of one field per line. A value is plain text, or JSON on one line. Any YAML reader reads it.
+
+```markdown
+---
+title: Weekly equipment check
+issue: 2026-W51
+period: { "from": "2026-12-14", "to": "2026-12-20" }
+made: 2026-12-21T06:00:12+09:00
+state: ready
+sources: [ { "title": "Inspection records", "url": "https://example.com/records" } ]
+---
+# Summary
+…
+```
+
+| Field | Meaning |
+|---|---|
+| `title` | Without it, the first heading, then `issue` |
+| `issue` | Key of the issue: unique within one report, and in text order it is in time order |
+| `period` | What it covers. Dates include both ends |
+| `made` | When it was made, with an offset |
+| `state` | `ready`; `flawed`: can be read, but something in it could not be drawn; `failed`: could not be made |
+| `problems` | Why it is `flawed` or `failed`: `{ code, text }` |
+| `sources` | `{ title, url?, note? }`. A `url` is untrusted: check its scheme before making it a link |
+
+Every field may be missing, so markdown without a header is a report too. An app may add fields of its own.
+
+```ts
+import { checkReport, cleanBody, demoteBlocks, jsonFence, readReport, writeReport } from '@iyulab/report-kit';
+
+const fences = { chart: jsonFence((spec) => (isChart(spec) ? undefined : 'not a chart')) };   // what your viewer draws
+
+const body = cleanBody(answer);                       // the text of a model, without its reasoning
+const problems = checkReport(body, { fences });
+if (problems.some((p) => p.remake)) throw new Error('ask again');   // empty, or cut off
+
+const text = writeReport({
+  title: 'Weekly equipment check',
+  issue: '2026-W51',
+  state: problems.length ? 'flawed' : 'ready',
+  problems,
+  body: demoteBlocks(body, fences),                   // a block that cannot be drawn is shown as code
+});
+
+const report = readReport(text);                      // report.unread: header lines that were not understood
+```
+
+`writeReport` writes the header, always first. A body that begins with a header of its own stays body, so a model cannot set the state
+or the sources. An issue that could not be made is a document as well: `writeReport({ issue, state: 'failed', problems, body: '' })`.
+
+| `code` | Found when | Make it again? |
+|---|---|---|
+| `empty` | The body is shorter than `minLength` (default 50 characters) | yes |
+| `open-fence` | It stops inside a code fence | yes |
+| `open-reasoning` | It stops inside a `<think>` | yes |
+| `bad-block` | A fence named in `fences` cannot be drawn | no |
+
+[`contract/cases.json`](contract/cases.json) holds the behaviour as data, for implementations in other languages.
 
 ## What it builds on
 
