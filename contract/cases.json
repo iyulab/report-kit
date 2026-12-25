@@ -106,6 +106,46 @@
     }
   },
   {
+    "name": "a number is not a time",
+    "does": "read",
+    "input": "---\nmade: 12\n---\n",
+    "expect": {
+      "made": null,
+      "unread": [
+        "made: 12"
+      ]
+    }
+  },
+  {
+    "name": "a day the calendar does not have",
+    "does": "read",
+    "input": "---\nmade: 2026-02-30\n---\n",
+    "expect": {
+      "made": null,
+      "unread": [
+        "made: 2026-02-30"
+      ]
+    }
+  },
+  {
+    "name": "a date alone is a time",
+    "does": "read",
+    "input": "---\nmade: 2028-02-29\n---\n",
+    "expect": {
+      "made": "2028-02-29",
+      "unread": []
+    }
+  },
+  {
+    "name": "a time with fractions, in UTC",
+    "does": "read",
+    "input": "---\nmade: 2026-12-20T21:00:12.5Z\n---\n",
+    "expect": {
+      "made": "2026-12-20T21:00:12.5Z",
+      "unread": []
+    }
+  },
+  {
     "name": "an unknown state is not ready",
     "does": "read",
     "input": "---\nstate: fine\n---\n",

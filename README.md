@@ -3,7 +3,7 @@
 A shared home for reports that are written on a schedule and read in an app: one document contract, a viewer, static output, and
 the bookkeeping of when each issue is due.
 
-**Status: early.** The document contract is written and tested. The viewer, the static output and the issues are not there yet, and
+**Status: early.** The document contract and the issues are written and tested. The viewer and the static output are not there yet, and
 nothing is published.
 
 ## What it is for
@@ -42,7 +42,7 @@ sources: [ { "title": "Inspection records", "url": "https://example.com/records"
 | `title` | Without it, the first heading, then `issue` |
 | `issue` | Key of the issue: unique within one report, and in text order it is in time order |
 | `period` | What it covers. Dates include both ends |
-| `made` | When it was made, with an offset |
+| `made` | When it was made, ISO 8601 with an offset. A date alone is read too |
 | `state` | `ready`; `flawed`: can be read, but something in it could not be drawn; `failed`: could not be made |
 | `problems` | Why it is `flawed` or `failed`: `{ code, text }` |
 | `sources` | `{ title, url?, note? }`. A `url` is untrusted: check its scheme before making it a link |
@@ -79,7 +79,11 @@ or the sources. An issue that could not be made is a document as well: `writeRep
 | `open-reasoning` | It stops inside a `<think>` | yes |
 | `bad-block` | A fence named in `fences` cannot be drawn | no |
 
-[`contract/cases.json`](contract/cases.json) holds the behaviour as data, for implementations in other languages.
+[`contract/cases.json`](contract/cases.json) holds the behaviour as data. The npm package and the .NET library both pass it.
+
+## Issues (.NET)
+
+A server that writes the reports keeps their issues with `Iyulab.ReportKit`: see [`dotnet/`](dotnet/README.md).
 
 ## What it builds on
 

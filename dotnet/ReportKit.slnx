@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Iyulab.ReportKit/Iyulab.ReportKit.csproj" />
+  <Project Path="tests/Iyulab.ReportKit.Tests/Iyulab.ReportKit.Tests.csproj" />
+</Solution>

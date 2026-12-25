@@ -44,13 +44,20 @@ const KNOWN = ['title', 'issue', 'period', 'made', 'state', 'problems', 'sources
 
 const isText = (v: unknown): v is string => typeof v === 'string';
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const TIME = /^(?!0000)(\d{4})-(\d\d)-(\d\d)(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?$/;
+/** A day of the calendar, and a time of day when there is one. `Date.parse` takes nearly anything that has a number in it. */
+const isTime = (text: string): boolean => {
+  const [, year, month, day] = (TIME.exec(text) ?? []).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+};
 const isTextOrNone = (v: unknown) => v === undefined || isText(v);
 
 /** Whether a known field has the shape the contract gives it. */
 const SHAPES: Record<string, (value: unknown) => boolean> = {
   title: isText,
   issue: isText,
-  made: (v) => isText(v) && !Number.isNaN(Date.parse(v)),
+  made: (v) => isText(v) && isTime(v),
   state: (v) => STATES.includes(v),
   period: (v) => isObject(v) && isText(v.from) && isText(v.to),
   problems: (v) => Array.isArray(v) && v.every((p) => isObject(p) && isText(p.code) && isText(p.text)),
