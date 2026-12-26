@@ -55,10 +55,10 @@ internal sealed partial record Fence(string Lang, string Body, int From, int To,
             }
 
             var blank = Text.Trim(rest).Length == 0;
-            var begins = QuoteMark().IsMatch(rest) || ListItem().IsMatch(rest) || Opening().IsMatch(rest) || Heading().IsMatch(rest) || Rule().IsMatch(rest);
+            var begins = QuoteMark().IsMatch(rest) || ListItem().IsMatch(rest) || Opening().IsMatch(rest) || Heading().IsMatch(rest) || IsRule(rest);
             if (entered < containers.Count && paragraph && !begins && !blank) continue;
             containers.RemoveRange(entered, containers.Count - entered);
-            while (!Rule().IsMatch(rest))
+            while (!IsRule(rest))
             {
                 var quote = QuoteMark().Match(rest);
                 var mark = quote.Success ? quote : ListItem().Match(rest);
@@ -80,7 +80,7 @@ internal sealed partial record Fence(string Lang, string Body, int From, int To,
                 continue;
             }
 
-            paragraph = Text.Trim(rest).Length > 0 && !Heading().IsMatch(rest) && !Rule().IsMatch(rest) && (paragraph || IndentOf(rest) < 4);
+            paragraph = Text.Trim(rest).Length > 0 && !Heading().IsMatch(rest) && !IsRule(rest) && (paragraph || IndentOf(rest) < 4);
         }
 
         if (current is not null) End(lines.Length - 1, true);
@@ -122,6 +122,10 @@ internal sealed partial record Fence(string Lang, string Body, int From, int To,
         for (; at < line.Length && line[at] is ' ' or '\t'; at++) text.Append(' ', line[at] == '\t' ? 4 - (text.Length % 4) : 1);
         return text.Append(line, at, line.Length - at).ToString();
     }
+
+    /// <summary>Looks at the end first: trying the whole pattern at every mark of a long nested list takes the square of its length.</summary>
+    private static bool IsRule(string line) =>
+        line.AsSpan().TrimEnd(" \t") is [.., '-' or '*' or '_'] && Rule().IsMatch(line);
 
     private static int IndentOf(string line)
     {
