@@ -121,6 +121,9 @@ place it stands in, not by the window — give that place a height.
 | slot `actions` | Your buttons next to print |
 | slot `none` | What stands there when there is no issue yet |
 
+Files from before there was a header open as they are. Give the name of the file as `issue` (`20261220-0600` sorts by time) and `made` as well,
+to have a date in the list instead of that name.
+
 Which fences are drawn is up to [`@iyulab/chat-components`](https://github.com/iyulab/node-chat-components): import its block entries once. Print
 puts only the report on paper, whatever stands around it. Words come in English and Korean; add a language with
 `messages.register(locale, table)`.

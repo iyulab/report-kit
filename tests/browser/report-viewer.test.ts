@@ -118,6 +118,35 @@ describe('u-report-viewer', () => {
     await expect.poll(now).toBe('요약');
   });
 
+  it('a link in the text goes to its heading, and the contents follow it', async () => {
+    const base = document.createElement('base');
+    base.href = '/another/place/';
+    document.head.append(base);
+    try {
+      const el = await mount({ load: async () => documentOf(LIST[0], `${BODY}\n[to the summary](#요약)\n`) });
+      await drawn(el, 'to the summary');
+      await expect.poll(() => $$(el, '.contents.wide button').length).toBe(6);
+      const now = () => text($(el, '.contents.wide [aria-current]'));
+      $$(el, '.contents.wide button')[5].click();
+      await expect.poll(now).toBe('다음 주');
+      await expect.poll(() => $(el, '.page')!.scrollTop).toBeGreaterThan(0);
+      [...$(el, 'u-marked-block')!.shadowRoot!.querySelectorAll('a')].at(-1)!.click();
+      await expect.poll(now, { timeout: 4000 }).toBe('요약');
+      expect($(el, 'u-marked-block')!.shadowRoot!.activeElement?.textContent).toBe('요약');
+    } finally {
+      base.remove();
+    }
+  });
+
+  it('files without a header are issues too, named by what the app knows', async () => {
+    const old = [{ issue: '20261213-0600', state: 'ready' as const }, { issue: '20261220-0600', state: 'ready' as const, made: '2026-12-20T06:00:00+09:00' }];
+    const el = await mount({ issues: old, load: async (key) => `# Report ${key}\n\ntext of ${key}` });
+    await drawn(el, 'text of 20261220-0600');
+    expect(text($(el, 'h1'))).toBe('Report 20261220-0600');
+    expect($$(el, '.issues.wide .issue').length).toBe(2);
+    expect(text($$(el, '.issues.wide .issue')[1])).toBe('20261213-0600');
+  });
+
   it('a short text has no contents', async () => {
     const el = await mount({ text: '# One\n\ntext\n\n## Two\n\nmore' });
     await drawn(el, 'more');

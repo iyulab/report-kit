@@ -236,7 +236,8 @@ export class UReportViewer extends UElement {
     }
     return html`
       ${report.state === 'flawed' ? html`<div class="note" role="note"><b class="flawed">${messages.text('flawedNote')}</b>${problems}</div>` : nothing}
-      <u-marked-block part="body" .value=${value} .refs=${refs} .tableToolbarMinRows=${20} @headings-change=${this.readHeadings}></u-marked-block>
+      <u-marked-block part="body" .value=${value} .refs=${refs} .tableToolbarMinRows=${20} @headings-change=${this.readHeadings}
+        @link-activate=${this.release}></u-marked-block>
       ${report.sources.length ? html`<section class="sources"><h2 tabindex="-1">${messages.text('sources')}</h2>
         <ol>${report.sources.map(({ title, url, note }) => {
           const href = safeUrl(url);
