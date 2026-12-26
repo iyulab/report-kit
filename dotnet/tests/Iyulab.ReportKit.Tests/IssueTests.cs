@@ -156,6 +156,17 @@ internal static class IssueTests
             Expect.True(!result.Kept && result.Report.State == ReportState.Failed, "told");
             Expect.Equal(ReportState.Ready, it.Store.Of("2026-12-13").State);
         }),
+        ("a failure by hand does not use up the tries of the schedule", async () =>
+        {
+            var it = new Setup { Make = _ => throw new ReportException("no-data", "No records") };
+            var runner = it.Runner(o => o with { Since = At("2026-12-14T00:00:00+09:00") });
+            for (var i = 0; i < 5; i++) await runner.MakeAsync("2026-12-13");
+            Expect.Equal("0", it.Store.Of("2026-12-13").Extra["attempts"].ToString());
+            it.Make = _ => new() { Body = Text };
+            it.Clock.Now += TimeSpan.FromHours(1);
+            await runner.MakeDueAsync();
+            Expect.Equal(ReportState.Ready, it.Store.Of("2026-12-13").State);
+        }),
         ("the previous report passes over failed ones", async () =>
         {
             string? previous = null;

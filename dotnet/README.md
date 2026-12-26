@@ -56,7 +56,8 @@ sealed class Folder(string path) : IReportStore
 - **Missed issues are caught up.** After a stop, the newest `CatchUp` (3) are made, the oldest first. Older ones are recorded as
   failed, with the code `missed`. `Since` is where the report begins: nothing before it exists.
 - **A failed issue is tried again** after `RetryAfter` (1 hour), up to `MaxAttempts` (3). When it succeeds the report takes its place.
-  `MakeAsync("2026-W51")` makes one now, whatever became of it before — for a button. If that fails, a report that can be read stays.
+  `MakeAsync("2026-W51")` makes one now, whatever became of it before — for a button. If that fails, a report that can be read stays, and the
+  tries the schedule has left are not used up.
 - **One failure does not hold back the rest.** `FailuresInARow` counts the newest issues without a report that can be read.
 
 The text is cleaned of a model's reasoning and checked. An empty or cut-off body is a failure; a block that cannot be drawn is shown as

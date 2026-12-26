@@ -39,7 +39,7 @@ public sealed class IssueRequest
     /// <summary>What to make.</summary>
     public ReportIssue Issue { get; }
 
-    /// <summary>1 the first time.</summary>
+    /// <summary>1 the first time. Tries by hand that failed are not counted.</summary>
     public int Attempt { get; }
 
     /// <summary>The last issue before this one that can be read, as something to go on from. Failed ones are passed over.</summary>
@@ -135,7 +135,7 @@ public sealed class IssueRunner
                 cancellationToken.ThrowIfCancellationRequested();
                 results.Add(next.Missed
                     ? await KeepAsync(next.Issue, Failed(next.Issue, [new("missed", "The issue was not made when it was due")], 0), null, cancellationToken).ConfigureAwait(false)
-                    : await MakeAsync(next.Issue, next.Kept, cancellationToken).ConfigureAwait(false));
+                    : await MakeAsync(next.Issue, next.Kept, false, cancellationToken).ConfigureAwait(false));
             }
 
             return new(results, await FailuresAsync(now, cancellationToken).ConfigureAwait(false));
@@ -147,7 +147,8 @@ public sealed class IssueRunner
     }
 
     /// <summary>
-    /// Makes one issue now, whatever became of it before — for a button. When it fails, a report that can be read stays.
+    /// Makes one issue now, whatever became of it before — for a button. When it fails, a report that can be read stays, and
+    /// <see cref="MakeDueAsync"/> has as many tries left as before.
     /// </summary>
     /// <exception cref="ArgumentException">No issue that is due has this key.</exception>
     public async Task<IssueResult> MakeAsync(string issue, CancellationToken cancellationToken = default)
@@ -157,7 +158,7 @@ public sealed class IssueRunner
         await _one.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await MakeAsync(due, await ReadAsync(issue, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+            return await MakeAsync(due, await ReadAsync(issue, cancellationToken).ConfigureAwait(false), true, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -176,15 +177,18 @@ public sealed class IssueRunner
     private static int AttemptsOf(Report report) =>
         report.Extra.TryGetValue(Attempts, out var value) && int.TryParse(value.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 1;
 
-    private async Task<IssueResult> MakeAsync(ReportIssue issue, Report? kept, CancellationToken cancellationToken)
+    private async Task<IssueResult> MakeAsync(ReportIssue issue, Report? kept, bool byHand, CancellationToken cancellationToken)
     {
-        var attempt = kept is { State: ReportState.Failed } ? AttemptsOf(kept) + 1 : 1;
+        var before = kept is { State: ReportState.Failed } ? AttemptsOf(kept) : 0;
+        var attempt = before + 1;
+        // A try by hand must not use up what the schedule has left.
+        var counted = byHand ? before : attempt;
         Report report;
         Exception? error = null;
         try
         {
             var request = new IssueRequest(issue, attempt, token => PreviousAsync(issue, token));
-            report = Finish(issue, await _make(request, cancellationToken).ConfigureAwait(false), attempt);
+            report = Finish(issue, await _make(request, cancellationToken).ConfigureAwait(false), counted);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -195,7 +199,7 @@ public sealed class IssueRunner
 #pragma warning restore CA1031
         {
             error = e;
-            report = Failed(issue, [e is ReportException known ? new(known.Code, known.Message) : new("error", "The report could not be made")], attempt);
+            report = Failed(issue, [e is ReportException known ? new(known.Code, known.Message) : new("error", "The report could not be made")], counted);
         }
 
         return report.State == ReportState.Failed && kept is not null && kept.State != ReportState.Failed
@@ -223,12 +227,12 @@ public sealed class IssueRunner
     }
 
     /// <summary>Cleans and checks what was made, and sets what belongs to the issue.</summary>
-    private Report Finish(ReportIssue issue, Report made, int attempt)
+    private Report Finish(ReportIssue issue, Report made, int attempts)
     {
         var body = ReportBody.Clean(made.Body);
         var found = made.State == ReportState.Failed ? [] : ReportBody.Check(body, _options.Check);
         IReadOnlyList<ReportProblem> problems = [.. made.Problems, .. found];
-        if (made.State == ReportState.Failed || found.Any(p => p.Remake)) return Failed(issue, problems, attempt);
+        if (made.State == ReportState.Failed || found.Any(p => p.Remake)) return Failed(issue, problems, attempts);
         return Dated(issue, made with
         {
             State = problems.Count > 0 ? ReportState.Flawed : made.State,
@@ -237,11 +241,11 @@ public sealed class IssueRunner
         });
     }
 
-    private Report Failed(ReportIssue issue, IReadOnlyList<ReportProblem> problems, int attempt) => Dated(issue, new Report
+    private Report Failed(ReportIssue issue, IReadOnlyList<ReportProblem> problems, int attempts) => Dated(issue, new Report
     {
         State = ReportState.Failed,
         Problems = problems,
-        Extra = new Dictionary<string, System.Text.Json.Nodes.JsonNode> { [Attempts] = attempt.ToString(CultureInfo.InvariantCulture) },
+        Extra = new Dictionary<string, System.Text.Json.Nodes.JsonNode> { [Attempts] = attempts.ToString(CultureInfo.InvariantCulture) },
     });
 
     private Report Dated(ReportIssue issue, Report report) => report with
