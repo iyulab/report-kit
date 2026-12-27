@@ -1,0 +1,58 @@
+name: Publish Iyulab.ReportKit
+
+# Pushing a tag `dotnet-v<version>` publishes that version of the .NET package to NuGet. The version is the tag: the project
+# file stays at 0.0.0, so a package built by hand is never mistaken for a released one.
+#
+# This repository holds no NuGet key. The packed file goes up as the artifact `nuget-packages`, and iyulab/nuget-publish
+# checks it and pushes it.
+
+on:
+  push:
+    tags: ['dotnet-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dotnet-publish
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the version from the tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#dotnet-v}"
+          if ! printf '%s' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::$GITHUB_REF_NAME does not name a version"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: dotnet/global.json
+          dotnet-version: 10.0.x
+      - run: dotnet build ReportKit.slnx -c Release -p:Version=${{ steps.version.outputs.version }}
+        working-directory: dotnet
+      - run: dotnet run --project tests/Iyulab.ReportKit.Tests -c Release --no-build
+        working-directory: dotnet
+      - run: dotnet pack src/Iyulab.ReportKit -c Release --no-build -p:Version=${{ steps.version.outputs.version }} -o ../nupkg
+        working-directory: dotnet
+      - name: The package has the version of the tag
+        run: test -f "nupkg/Iyulab.ReportKit.${{ steps.version.outputs.version }}.nupkg"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nuget-packages
+          path: nupkg/*.nupkg
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: pack
+    uses: iyulab/nuget-publish/.github/workflows/request.yml@7ee6ab6d3b22152714e9318c5c79ba4ab44854ff
+    permissions: {}
+    secrets:
+      RELEASE_BOT_PRIVATE_KEY: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}

@@ -3,7 +3,7 @@
 The issues of a report that is written again and again: which are due, catching up on missed ones, recording the ones that could not
 be made. And the [document contract](https://github.com/iyulab/report-kit#the-document) of report-kit — reading, writing, checking.
 
-**Status: early.** Not published yet. .NET 10 or later, no dependencies.
+**Status: early.** Only prereleases, and the shape may still change between them. .NET 10 or later, no dependencies.
 
 ## Issues
 
