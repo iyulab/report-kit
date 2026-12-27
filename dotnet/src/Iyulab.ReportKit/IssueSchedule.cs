@@ -4,9 +4,16 @@ namespace Iyulab.ReportKit;
 
 /// <summary>One issue of a report.</summary>
 /// <param name="Key">Unique within the report, and in text order it is in time order.</param>
-/// <param name="Period">What it covers.</param>
+/// <param name="Period">What it covers. None when it tells how things stand at the time it is made.</param>
 /// <param name="DueAt">When it can be made. Its offset is the one the document is dated with.</param>
-public sealed record ReportIssue(string Key, ReportPeriod Period, DateTimeOffset DueAt);
+public sealed record ReportIssue(string Key, ReportPeriod? Period, DateTimeOffset DueAt)
+{
+    /// <summary>Made by <see cref="IssueRunner.MakeNowAsync"/>, beside the ones the schedule has.</summary>
+    public bool OffSchedule { get; init; }
+
+    /// <summary>A name for a moment, to the second: <c>20261220T210000Z</c>.</summary>
+    internal static string KeyOf(DateTimeOffset moment) => moment.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+}
 
 /// <summary>Which issues a report has.</summary>
 public interface IIssueSchedule
@@ -17,7 +24,7 @@ public interface IIssueSchedule
 
 /// <summary>
 /// Issues by the calendar. Each covers the last whole day, week or month before the day it is due, and is named after what it covers:
-/// <c>2026-12-20</c>, <c>2026-W51</c>, <c>2026-12</c>.
+/// <c>2026-12-20</c>, <c>2026-W51</c>, <c>2026-12</c>. <see cref="OfTheMoment"/> gives issues that cover no period.
 /// </summary>
 public sealed class IssueSchedule : IIssueSchedule
 {
@@ -25,6 +32,7 @@ public sealed class IssueSchedule : IIssueSchedule
     private readonly Func<DateOnly, (string Key, DateOnly From, DateOnly To)> _covered;
     private readonly TimeOnly _at;
     private readonly TimeZoneInfo _zone;
+    private bool _ofTheMoment;
 
     private IssueSchedule(TimeOnly at, TimeZoneInfo zone, Func<DateOnly, DateOnly> lastDue, Func<DateOnly, (string, DateOnly, DateOnly)> covered)
     {
@@ -58,6 +66,12 @@ public sealed class IssueSchedule : IIssueSchedule
         });
     }
 
+    /// <summary>
+    /// The same times, for a report on how things stand when it is made: an issue has no period and is named after when it is due,
+    /// <c>20261220T210000Z</c>. Give <see cref="IssueOptions.MakeWithin"/> with it — made late, it would tell of another time.
+    /// </summary>
+    public IssueSchedule OfTheMoment() => new(_at, _zone, _lastDue, _covered) { _ofTheMoment = true };
+
     /// <inheritdoc />
     public IEnumerable<ReportIssue> DueBy(DateTimeOffset now)
     {
@@ -69,7 +83,8 @@ public sealed class IssueSchedule : IIssueSchedule
             var local = due.ToDateTime(_at);
             // An hour the clock skips takes the offset from before: due as much later as was skipped. A repeated one is due once.
             var dueAt = new DateTimeOffset(local, _zone.GetUtcOffset(local));
-            if (dueAt <= now)
+            if (dueAt <= now && _ofTheMoment) yield return new(ReportIssue.KeyOf(dueAt), null, dueAt);
+            else if (dueAt <= now)
             {
                 var (key, from, to) = _covered(due);
                 yield return new(key, new(Iso(from), Iso(to)), dueAt);

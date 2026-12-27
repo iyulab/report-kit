@@ -8,8 +8,17 @@ public interface IReportStore
     /// <summary>The document of an issue, or nothing when there is none.</summary>
     Task<string?> ReadAsync(string issue, CancellationToken cancellationToken);
 
-    /// <summary>Keeps the document of an issue in place of the one that was there. Write it whole or not at all.</summary>
-    Task WriteAsync(string issue, string text, CancellationToken cancellationToken);
+    /// <summary>
+    /// The documents of the issues that were due before <paramref name="dueAt"/>, the one due last first. All that are kept, also from a
+    /// schedule the report no longer has. It is read only as far as needed.
+    /// </summary>
+    IAsyncEnumerable<string> ReadBeforeAsync(DateTimeOffset dueAt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Keeps the document of an issue in place of the one that was there, with <see cref="ReportIssue.DueAt"/> to find it by. Write it whole
+    /// or not at all.
+    /// </summary>
+    Task WriteAsync(ReportIssue issue, string text, CancellationToken cancellationToken);
 }
 
 /// <summary>Makes a report. Title, sources, problems, fields and body are the app's; the issue, its period and the time are set for it.</summary>
@@ -42,7 +51,10 @@ public sealed class IssueRequest
     /// <summary>1 the first time. Tries by hand that failed are not counted.</summary>
     public int Attempt { get; }
 
-    /// <summary>The last issue before this one that can be read, as something to go on from. Failed ones are passed over.</summary>
+    /// <summary>
+    /// The last issue before this one that can be read, as something to go on from. Failed ones and ones off the schedule are passed over;
+    /// ones from before the schedule was changed are not.
+    /// </summary>
     public Task<Report?> PreviousAsync(CancellationToken cancellationToken = default) => _previous(cancellationToken);
 }
 
@@ -54,6 +66,12 @@ public sealed record IssueOptions
 
     /// <summary>How many of the newest due issues are made when they are missing. Older ones are recorded as failed, with the code <c>missed</c>.</summary>
     public int CatchUp { get; init; } = 3;
+
+    /// <summary>
+    /// How long after it is due an issue may still be made. Later it is recorded as <c>missed</c>, and a failed one is not tried again. For
+    /// a report on how things stand, which would tell of another time. Without it an issue can be made at any time.
+    /// </summary>
+    public TimeSpan? MakeWithin { get; init; }
 
     /// <summary>How often <see cref="IssueRunner.MakeDueAsync"/> tries to make one issue.</summary>
     public int MaxAttempts { get; init; } = 3;
@@ -71,7 +89,7 @@ public sealed record IssueOptions
 /// <summary>What came of one issue.</summary>
 /// <param name="Issue">The issue.</param>
 /// <param name="Report">What was made. Failed when it could not be.</param>
-/// <param name="Kept">The report is in the store. A failed one is not when the store refused it, or when a report that can be read is there already.</param>
+/// <param name="Kept">The report is in the store. A failed one is not when the store refused it, when a report that can be read is there already, or off the schedule.</param>
 /// <param name="Error">What was thrown. It is not in the document: it may hold what readers should not see.</param>
 public sealed record IssueResult(ReportIssue Issue, Report Report, bool Kept, Exception? Error = null);
 
@@ -89,6 +107,7 @@ public sealed class IssueRunner
 #pragma warning restore CA1001
 {
     private const string Attempts = "attempts";
+    private const string OffSchedule = "offSchedule";
 
     private readonly IIssueSchedule _schedule;
     private readonly IReportStore _store;
@@ -105,6 +124,7 @@ public sealed class IssueRunner
         ArgumentNullException.ThrowIfNull(options);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.CatchUp, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxAttempts, 1);
+        if (options.MakeWithin is { } within) ArgumentOutOfRangeException.ThrowIfLessThan(within, TimeSpan.Zero, "options.MakeWithin");
         (_schedule, _store, _make, _options) = (schedule, store, make, options);
     }
 
@@ -133,7 +153,10 @@ public sealed class IssueRunner
             while (toMake.TryPop(out var next))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                results.Add(next.Missed
+                // Asked again here: the ones before it may have taken long.
+                var late = _options.MakeWithin is { } within && _options.Time.GetUtcNow() - next.Issue.DueAt > within;
+                if (late && next.Kept is not null) continue;
+                results.Add(next.Missed || late
                     ? await KeepAsync(next.Issue, Failed(next.Issue, [new("missed", "The issue was not made when it was due")], 0), null, cancellationToken).ConfigureAwait(false)
                     : await MakeAsync(next.Issue, next.Kept, false, cancellationToken).ConfigureAwait(false));
             }
@@ -159,6 +182,31 @@ public sealed class IssueRunner
         try
         {
             return await MakeAsync(due, await ReadAsync(issue, cancellationToken).ConfigureAwait(false), true, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _one.Release();
+        }
+    }
+
+    /// <summary>
+    /// Makes one issue now, beside the ones of the schedule — for «now, once». It takes the place of none, and no later issue goes on from it.
+    /// Its document says <c>offSchedule: true</c>. When it fails nothing is kept: the result says why.
+    /// </summary>
+    /// <param name="period">What it covers, when it covers a period.</param>
+    /// <param name="cancellationToken">Stops it; nothing is kept.</param>
+    public async Task<IssueResult> MakeNowAsync(ReportPeriod? period = null, CancellationToken cancellationToken = default)
+    {
+        await _one.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var now = _options.Time.GetUtcNow();
+            // Dated with the offset the last issue had; a report without one yet is dated in UTC.
+            if (_schedule.DueBy(now).FirstOrDefault() is { } last) now = now.ToOffset(last.DueAt.Offset);
+            var first = $"now-{ReportIssue.KeyOf(now)}";
+            var key = first;
+            for (var n = 2; await _store.ReadAsync(key, cancellationToken).ConfigureAwait(false) is not null; n++) key = string.Create(CultureInfo.InvariantCulture, $"{first}-{n}");
+            return await MakeAsync(new(key, period, now) { OffSchedule = true }, null, true, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -202,7 +250,7 @@ public sealed class IssueRunner
             report = Failed(issue, [e is ReportException known ? new(known.Code, known.Message) : new("error", "The report could not be made")], counted);
         }
 
-        return report.State == ReportState.Failed && kept is not null && kept.State != ReportState.Failed
+        return report.State == ReportState.Failed && (issue.OffSchedule || (kept is not null && kept.State != ReportState.Failed))
             ? new(issue, report, false, error)
             : await KeepAsync(issue, report, error, cancellationToken).ConfigureAwait(false);
     }
@@ -211,7 +259,7 @@ public sealed class IssueRunner
     {
         try
         {
-            await _store.WriteAsync(issue.Key, report.Write(), cancellationToken).ConfigureAwait(false);
+            await _store.WriteAsync(issue, report.Write(), cancellationToken).ConfigureAwait(false);
             return new(issue, report, true, error);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -252,14 +300,15 @@ public sealed class IssueRunner
     {
         Issue = issue.Key,
         Period = issue.Period,
+        Extra = issue.OffSchedule ? new Dictionary<string, System.Text.Json.Nodes.JsonNode>(report.Extra) { [OffSchedule] = true } : report.Extra,
         Made = _options.Time.GetUtcNow().ToOffset(issue.DueAt.Offset).ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture),
     };
 
     private async Task<Report?> PreviousAsync(ReportIssue issue, CancellationToken cancellationToken)
     {
-        foreach (var older in Due(issue.DueAt).Where(i => i.Key != issue.Key))
+        await foreach (var text in _store.ReadBeforeAsync(issue.DueAt, cancellationToken).ConfigureAwait(false))
         {
-            if (await ReadAsync(older.Key, cancellationToken).ConfigureAwait(false) is { } report && report.State != ReportState.Failed) return report;
+            if (Report.Read(text) is { } report && report.State != ReportState.Failed && !report.Extra.ContainsKey(OffSchedule)) return report;
         }
 
         return null;

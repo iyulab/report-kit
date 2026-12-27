@@ -16,6 +16,8 @@ internal static class IssueTests
 
     private sealed class Store : Dictionary<string, string>, IReportStore
     {
+        private readonly Dictionary<string, DateTimeOffset> _due = [];
+
         public string? Refuses { get; set; }
         public int Reads { get; set; }
 
@@ -25,10 +27,19 @@ internal static class IssueTests
             return Task.FromResult(this.GetValueOrDefault(issue));
         }
 
-        public Task WriteAsync(string issue, string text, CancellationToken cancellationToken)
+        public async IAsyncEnumerable<string> ReadBeforeAsync(DateTimeOffset dueAt, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
         {
-            if (issue == Refuses) throw new IOException("full");
-            this[issue] = text;
+            foreach (var key in _due.Where(i => i.Value < dueAt).OrderByDescending(i => i.Value).Select(i => i.Key).ToList())
+            {
+                await Task.Yield();
+                yield return this[key];
+            }
+        }
+
+        public Task WriteAsync(ReportIssue issue, string text, CancellationToken cancellationToken)
+        {
+            if (issue.Key == Refuses) throw new IOException("full");
+            (this[issue.Key], _due[issue.Key]) = (text, issue.DueAt);
             return Task.CompletedTask;
         }
 
@@ -179,6 +190,90 @@ internal static class IssueTests
             }, new() { Since = At("2026-12-10T12:00:00+09:00"), CatchUp = 10, Time = it.Clock });
             await runner.MakeDueAsync();
             Expect.Equal("2026-12-10", previous);
+        }),
+        ("the previous report is found when the schedule was changed or stopped for a while", async () =>
+        {
+            string? previous = null;
+            var it = new Setup();
+            await it.Runner().MakeDueAsync();
+            var weekly = new IssueRunner(IssueSchedule.Weekly(DayOfWeek.Monday, new(8, 0), Seoul), it.Store, async (request, token) =>
+            {
+                previous = (await request.PreviousAsync(token))?.Issue;
+                return new() { Body = Text };
+            }, new() { Since = At("2026-12-14T07:30:00+09:00"), Time = it.Clock });
+            it.Clock.Now = At("2026-12-14T08:00:00+09:00");
+            Expect.Equal("2026-W50", (await weekly.MakeDueAsync()).Results.Single().Issue.Key);
+            Expect.Equal("2026-12-13", previous);
+        }),
+        ("an issue is not made later than it may be", async () =>
+        {
+            var it = new Setup();
+            IssueOptions Within(IssueOptions o) => o with { MakeWithin = TimeSpan.FromMinutes(5), RetryAfter = TimeSpan.Zero };
+            // The 14th, 07:00: all four are later than five minutes.
+            var run = await it.Runner(Within).MakeDueAsync();
+            Expect.Equal(0, it.Made.Count);
+            Expect.True(run.Results.Count == 4 && run.Results.All(r => r.Kept && r.Report.Problems.Single().Code == "missed"), "recorded");
+
+            it.Clock.Now = At("2026-12-15T06:05:00+09:00");
+            it.Make = _ => throw new ReportException("no-data", "No records");
+            await it.Runner(Within).MakeDueAsync();
+            Expect.Equal("2026-12-14", string.Join(',', it.Made));
+            it.Clock.Now += TimeSpan.FromSeconds(1);
+            Expect.Equal(0, (await it.Runner(Within).MakeDueAsync()).Results.Count, "a failed one is not tried again when it is late");
+            Expect.Equal("no-data", it.Store.Of("2026-12-14").Problems.Single().Code);
+        }),
+        ("an issue that became late while the one before was made is missed", async () =>
+        {
+            var it = new Setup();
+            it.Make = _ => { it.Clock.Now += TimeSpan.FromHours(30); return new() { Body = Text }; };
+            await it.Runner(o => o with { MakeWithin = TimeSpan.FromHours(30), Since = At("2026-12-12T12:00:00+09:00") }).MakeDueAsync();
+            Expect.Equal("2026-12-12", string.Join(',', it.Made));
+            Expect.Equal("missed", it.Store.Of("2026-12-13").Problems.Single().Code);
+        }),
+        ("one made now takes the place of none, and none goes on from it", async () =>
+        {
+            var it = new Setup();
+            string? previous = null;
+            var runner = new IssueRunner(IssueSchedule.Daily(Six, Seoul), it.Store, async (request, token) =>
+            {
+                previous = (await request.PreviousAsync(token))?.Issue;
+                return new() { Body = Text };
+            }, new() { Since = At("2026-12-13T00:00:00+09:00"), Time = it.Clock });
+            await runner.MakeDueAsync();
+            var before = it.Store["2026-12-13"];
+
+            var now = await runner.MakeNowAsync();
+            Expect.True(now is { Kept: true, Issue: { Key: "now-20261213T220000Z", Period: null, OffSchedule: true } }, now.Issue.Key);
+            Expect.Equal("2026-12-13", previous, "it goes on from the last issue");
+            Expect.Equal("true", it.Store.Of(now.Issue.Key).Extra["offSchedule"].ToString());
+            Expect.Equal("2026-12-14T07:00:00+09:00", it.Store.Of(now.Issue.Key).Made);
+            Expect.Equal(before, it.Store["2026-12-13"]);
+            Expect.Equal("now-20261213T220000Z-2", (await runner.MakeNowAsync(new("2026-12-01", "2026-12-14"))).Issue.Key);
+
+            it.Clock.Now = At("2026-12-15T06:00:00+09:00");
+            await runner.MakeDueAsync();
+            Expect.Equal("2026-12-13", previous, "the next issue goes on from the one before it");
+        }),
+        ("one made now that fails is told and not kept", async () =>
+        {
+            var it = new Setup { Make = _ => throw new ReportException("no-data", "No records") };
+            var result = await it.Runner().MakeNowAsync();
+            Expect.True(result is { Kept: false, Report.State: ReportState.Failed } && it.Store.Count == 0, "told");
+        }),
+        ("an issue of the moment is named after when it is due", async () =>
+        {
+            Expect.Equal(new("20261213T210000Z", null, At("2026-12-14T06:00:00+09:00")), First(IssueSchedule.Daily(Six, Seoul).OfTheMoment(), "2026-12-14T07:00:00+09:00"));
+            // Moved from 08:00 to 15:00, the same day has both.
+            var it = new Setup();
+            foreach (var hour in new[] { 8, 15 })
+            {
+                it.Clock.Now = At($"2026-12-14T{hour:00}:00:00+09:00");
+                await new IssueRunner(IssueSchedule.Daily(new(hour, 0), Seoul).OfTheMoment(), it.Store, (_, _) => Task.FromResult(new Report { Body = Text }),
+                    new() { Since = At("2026-12-14T00:00:00+09:00"), Time = it.Clock }).MakeDueAsync();
+            }
+
+            Expect.Equal("20261213T230000Z,20261214T060000Z", string.Join(',', it.Store.Keys.Order(StringComparer.Ordinal)));
+            Expect.True(it.Store.Of("20261214T060000Z").Period is null, "no period");
         }),
         ("an answer that was cut off is a failure, a block that cannot be drawn is a flaw", async () =>
         {
