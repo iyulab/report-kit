@@ -21,18 +21,18 @@ export const styles = css`
   .grid.single { grid-template-columns: minmax(0, 1fr); }
 
   .issues, .contents { overflow: auto; }
-  .issues.wide { padding: 20px 10px 40px; border-inline-end: 1px solid var(--u-border-color, #ddd); }
+  .issues.wide { padding: 20px 10px 40px; border-inline-end: 1px solid var(--u-border-color, #E0E0E0); }
   .issues h2, .contents h2 { font-size: 13px; font-weight: 600; line-height: 20px; color: var(--u-txt-color-weak, inherit); }
   .issues h2 { padding: 0 10px 8px; }
   .issues h3 { padding: 14px 10px 4px; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--u-txt-color-weak, inherit); }
   button { border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-  button:focus-visible, .page:focus-visible, a:focus-visible { outline: 2px solid var(--u-primary-color, Highlight); outline-offset: -2px; border-radius: 6px; }
+  button:focus-visible, .page:focus-visible, a:focus-visible { outline: 2px solid var(--u-primary-color, #1976D2); outline-offset: -2px; border-radius: 6px; }
   .issue {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 36px;
     padding: 6px 10px; border-radius: 8px; font-variant-numeric: tabular-nums;
   }
-  .issue:hover { background: var(--u-bg-color-hover, #f3f3f3); }
-  .issue[aria-current] { background: var(--u-primary-bg-color, #e8f0fc); color: var(--u-primary-color-strong, #1565C0); font-weight: 600; }
+  .issue:hover { background: var(--u-bg-color-hover, #F5F5F5); }
+  .issue[aria-current] { background: var(--u-primary-bg-color, #E3F2FD); color: var(--u-primary-color-strong, #1565C0); font-weight: 600; }
   .issue small { font-size: 12px; font-weight: 500; line-height: 16px; }
   .failed { color: var(--u-danger-color-strong, #C62828); }
   .flawed { color: var(--u-warning-color-strong, #8A4A00); }
@@ -46,31 +46,31 @@ export const styles = css`
   h1 { flex: 1; min-width: 0; font-size: 28px; font-weight: 700; line-height: 38px; letter-spacing: -.01em; }
   .actions { display: flex; align-items: center; gap: 6px; }
   .facts {
-    display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--u-border-color, #ddd);
+    display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--u-border-color, #E0E0E0);
     font-size: 13px; line-height: 20px; color: var(--u-txt-color-weak, inherit); font-variant-numeric: tabular-nums;
   }
   .facts button { padding: 0; text-decoration: underline; text-underline-offset: 2px; }
   .bar, .contents-button { display: none; }
-  .note { margin-top: 20px; padding: 10px 14px; border-radius: 8px; background: var(--u-warning-bg-color, #fff4de); font-size: 13px; line-height: 20px; }
+  .note { margin-top: 20px; padding: 10px 14px; border-radius: 8px; background: var(--u-warning-bg-color, #FFF59D); font-size: 13px; line-height: 20px; }
   .note ul { list-style: disc; padding-inline-start: 18px; }
 
   u-marked-block {
     display: block; padding-top: 24px; font-size: 16px; line-height: 1.75;
     --marked-block-h1-font-size: 22px; --marked-block-h2-font-size: 20px; --marked-block-h3-font-size: 16px; --marked-block-heading-border: none;
   }
-  .sources { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--u-border-color, #ddd); }
+  .sources { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--u-border-color, #E0E0E0); }
   .sources h2 { margin-bottom: 8px; font-size: 15px; font-weight: 600; line-height: 22px; }
   .sources ol { padding-inline-start: 22px; line-height: 24px; color: var(--u-txt-color-weak, inherit); }
   .sources li { padding: 2px 0; }
-  .sources a { color: var(--u-link-txt-color, LinkText); }
+  .sources a { color: var(--u-link-txt-color, #1565C0); }
   .sources small { display: block; font-size: 13px; line-height: 18px; }
 
   .contents.wide { position: sticky; top: 36px; align-self: start; max-height: calc(100vh - 72px); font-size: 13px; line-height: 20px; }
   .contents h2 { margin-bottom: 6px; }
-  .contents button { display: block; width: 100%; padding: 4px 0 4px 12px; border-inline-start: 2px solid var(--u-border-color, #ddd); color: var(--u-txt-color-weak, inherit); }
+  .contents button { display: block; width: 100%; padding: 4px 0 4px 12px; border-inline-start: 2px solid var(--u-border-color, #E0E0E0); color: var(--u-txt-color-weak, inherit); }
   .contents button:hover { color: var(--u-txt-color, inherit); }
   .contents button.sub { padding-inline-start: 26px; }
-  .contents button[aria-current] { border-color: var(--u-primary-color, Highlight); color: var(--u-primary-color-strong, #1565C0); font-weight: 600; }
+  .contents button[aria-current] { border-color: var(--u-primary-color, #1976D2); color: var(--u-primary-color-strong, #1565C0); font-weight: 600; }
 
   .instead { max-width: 460px; padding: 28px 0; }
   .instead h2 { margin-bottom: 6px; font-size: 18px; font-weight: 600; line-height: 26px; }
@@ -96,7 +96,7 @@ export const styles = css`
     .page { scroll-padding-top: 60px; }
     .bar {
       display: flex; position: sticky; top: 0; z-index: 5; align-items: center; gap: 4px; min-height: 48px; margin: 0 -16px; padding: 2px 12px;
-      background: var(--u-bg-color, Canvas); border-bottom: 1px solid var(--u-border-color, #ddd);
+      background: var(--u-bg-color, Canvas); border-bottom: 1px solid var(--u-border-color, #E0E0E0);
     }
     .bar + header .contents-button { display: none; }
     .bar .now { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 44px; padding: 0 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
