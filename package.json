@@ -28,24 +28,53 @@
   "engines": {
     "node": ">=20"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/viewer.js",
+    "./src/viewer.ts",
+    "./src/viewer/*.ts"
+  ],
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
       "import": "./src/index.js"
+    },
+    "./viewer": {
+      "types": "./src/viewer.d.ts",
+      "import": "./src/viewer.js"
     }
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --project=unit --project=browser",
     "build": "npm run typecheck && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:webkit": "vitest run --project=webkit"
   },
   "devDependencies": {
+    "@iyulab/chat-components": ">=0.33.0",
+    "@iyulab/components": "^4.2.0",
     "@microsoft/api-extractor": "^7.60.2",
     "@types/node": "^26.6.11",
+    "@vitest/browser-playwright": "^5.1.2",
+    "lit": "^3.3.3",
     "typescript": "^6.0.2",
     "vite": "^8.4.2",
     "vite-plugin-dts": "^5.1.2",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@iyulab/chat-components": ">=0.33.0",
+    "@iyulab/components": "^4.2.0",
+    "lit": "^3.3.3"
+  },
+  "peerDependenciesMeta": {
+    "@iyulab/chat-components": {
+      "optional": true
+    },
+    "@iyulab/components": {
+      "optional": true
+    },
+    "lit": {
+      "optional": true
+    }
   }
 }

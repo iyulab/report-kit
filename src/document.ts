@@ -154,8 +154,13 @@ function firstHeading(body: string): string | undefined {
   const lines = linesOf(body);
   for (const { from, to } of findFences(body)) lines.fill('', from, to + 1);
   for (const line of lines) {
-    const heading = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(line)?.[1].replace(/\*|`|__/g, '').trim();
+    const heading = headingOf(line);
     if (heading) return heading;
   }
   return undefined;
+}
+
+/** The words of a heading line, without the marks around them. */
+export function headingOf(line: string): string | undefined {
+  return /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(line)?.[1].replace(/\*|`|__/g, '').trim();
 }

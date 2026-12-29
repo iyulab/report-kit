@@ -3,7 +3,7 @@
 A shared home for reports that are written on a schedule and read in an app: one document contract, a viewer, static output, and
 the bookkeeping of when each issue is due.
 
-**Status: early.** The document contract and the issues are written and tested. The viewer and the static output are not there yet, and
+**Status: early.** The document contract, the viewer and the issues are written and tested. The static output is not there yet, and
 nothing is published.
 
 ## What it is for
@@ -47,6 +47,8 @@ sources: [ { "title": "Inspection records", "url": "https://example.com/records"
 | `problems` | Why it is `flawed` or `failed`: `{ code, text }` |
 | `sources` | `{ title, url?, note? }`. A `url` is untrusted: check its scheme before making it a link |
 
+In the body, `[1]` names the first source: a viewer shows it as a citation. A number no source has, a link, and code stay as written.
+
 Every field may be missing, so markdown without a header is a report too. An app may add fields of its own.
 
 ```ts
@@ -84,6 +86,51 @@ or the sources. An issue that could not be made is a document as well: `writeRep
 ## Issues (.NET)
 
 A server that writes the reports keeps their issues with `Iyulab.ReportKit`: see [`dotnet/`](dotnet/README.md).
+
+## The viewer
+
+```bash
+npm install @iyulab/report-kit @iyulab/chat-components @iyulab/components lit
+```
+
+```ts
+import '@iyulab/components/styles/tokens.css';
+import '@iyulab/report-kit/viewer';
+
+const viewer = document.querySelector('u-report-viewer');
+viewer.name = 'Weekly equipment check';
+viewer.issues = await (await fetch('/reports/weekly')).json();   // [{ issue, period?, made?, state }]
+viewer.load = async (issue, signal) => {
+  const answer = await fetch(`/reports/weekly/${issue}`, { signal });
+  if (!answer.ok) throw new Error('The server did not answer.');   // shown to the reader, with a button to try again
+  return answer.text();
+};
+```
+
+`<u-report-viewer>` lists the issues, newest first, and reads the chosen one: the text with its diagrams and tables, a table of contents,
+the sources, print. An issue that could not be made stays in the list, says why, and leads to the last readable one. It shapes itself by the
+place it stands in, not by the window — give that place a height.
+
+| Property | |
+|---|---|
+| `issues` | The list, in any order. `undefined` while you do not know yet; `[]` says there are none |
+| `load` | `(issue, signal) => Promise<string>`: the document of one issue. `signal` is aborted when the reader has gone on |
+| `issue` | Key of the issue on screen (attribute, reflected). Without it, the newest |
+| `text` | A single document instead of a list |
+| `name` | Name of the report. Without it, the title of the open document |
+
+| Event · slot | |
+|---|---|
+| `issue-change` | The reader chose another issue: `detail.issue` |
+| slot `actions` | Your buttons next to print |
+| slot `none` | What stands there when there is no issue yet |
+
+Files from before there was a header open as they are. Give the name of the file as `issue` (`20261220-0600` sorts by time) and `made` as well,
+to have a date in the list instead of that name.
+
+Which fences are drawn is up to [`@iyulab/chat-components`](https://github.com/iyulab/node-chat-components): import its block entries once. Print
+puts only the report on paper, whatever stands around it. Words come in English and Korean; add a language with
+`messages.register(locale, table)`.
 
 ## What it builds on
 
