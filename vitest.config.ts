@@ -8,7 +8,8 @@ const browser = (name: 'chromium' | 'webkit', port: number) => ({
     name: name === 'chromium' ? 'browser' : name,
     include: ['tests/browser/**/*.test.ts'],
     fileParallelism: false,
-    browser: { enabled: true, provider: playwright(), instances: [{ browser: name, headless: true }] },
+    // With real scrollbars: headless ones have no width, and what a scrollbar takes from the page would not show.
+    browser: { enabled: true, provider: playwright({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } }), instances: [{ browser: name, headless: true }] },
     api: { host: '127.0.0.1', port },
   },
 });
