@@ -4,6 +4,9 @@
 
 ### Added
 
+- **`/static` — `renderReport()`**: the same report as one HTML file with no script and nothing to fetch, for a mail, an archive or paper. It
+  reads a text by the viewer's rules, takes the engines that draw fences from you, and needs no browser. Needs `marked`, and `katex` when
+  there are formulas; both stay optional for apps that do not use it.
 - **`/viewer` — `<u-report-viewer>`**: reads reports in an app. A list of issues, the text with its diagrams, tables and citations, a table
   of contents, the sources, print. Needs `@iyulab/chat-components`, `@iyulab/components` and `lit`, which stay optional for apps that only read
   and check documents.

@@ -3,8 +3,8 @@
 A shared home for reports that are written on a schedule and read in an app: one document contract, a viewer, static output, and
 the bookkeeping of when each issue is due.
 
-**Status: early.** The document contract, the viewer and the issues are written and tested. The static output is not there yet, and
-nothing is published.
+**Status: early.** The document contract, the viewer, the static output and the issues are written and tested. Nothing is published
+yet.
 
 ## What it is for
 
@@ -132,16 +132,58 @@ Which fences are drawn is up to [`@iyulab/chat-components`](https://github.com/i
 puts only the report on paper, whatever stands around it. Words come in English and Korean; add a language with
 `messages.register(locale, table)`.
 
+## The static file
+
+```bash
+npm install @iyulab/report-kit marked        # and katex, when your reports have formulas
+```
+
+```ts
+import { writeFile } from 'node:fs/promises';
+import { renderReport } from '@iyulab/report-kit/static';
+import { render } from '@iyulab/declart';
+import { renderToSvgString } from '@iyulab/u-widgets/static';
+
+const html = await renderReport(text, {       // the document, or what readReport gave
+  locale: 'ko',
+  draw: {
+    declart: (body) => render(body),
+    'u-widget': (body) => {
+      const spec = JSON.parse(body);
+      return { svg: renderToSvgString(spec, { width: 720, locale: 'ko' }), caption: spec.title };
+    },
+  },
+  onUndrawn: (fence, reason) => console.warn(fence, reason),
+});
+await writeFile('2026-W51.html', html);
+```
+
+One file, with the same content as in the viewer: title, period, contents, text, citations, sources; or why an issue could not be made. It
+runs no script and asks no server for anything, and the same document always gives the same file. It prints as the viewer does.
+
+| Option | |
+|---|---|
+| `draw` | What draws a fence, by its name: `(body) => svg`, or `{ svg, caption }`; a promise is fine. The SVG goes in as it is, so use an engine that escapes what it draws |
+| `onUndrawn` | Told `(fence, reason)` when `draw` threw or gave nothing. The reader gets the text of the fence as code |
+| `locale` | Language of the words around the text and of dates. `en` (default) and `ko` are there |
+| `words` | Words for another language, or instead of ours |
+| `image` | `(src) => address`: where an image is shown from, usually a `data:` address. Without it, an image that is not in the text itself is a link |
+
+- A fence without an entry in `draw` is shown as code. That holds for `mermaid`, which cannot draw without a browser, and for the widgets of
+  u-widgets that are not charts.
+- Times stand as in the document, with their offset: a file cannot know where its reader is.
+- The page is light only, since drawings are made for one ground.
+
 ## What it builds on
 
 report-kit assembles; it does not draw.
 
 - [`@iyulab/chat-components`](https://github.com/iyulab/node-chat-components) — markdown and the blocks inside it. A fence that draws
-  in a chat answer draws the same way in a report.
+  in a chat answer draws the same way in a report. The static file reads text by its rules too; they are built in, so a server that only
+  writes files does not install it.
 - [`@iyulab/u-widgets`](https://github.com/iyulab/u-widgets) — charts and figures
 - [`declart`](https://github.com/iyulab/declart) — diagrams
 - [`@iyulab/u-scene`](https://github.com/iyulab/u-scene) — engineering scenes
-- [`@iyulab/canopy`](https://github.com/iyulab/canopy) — static pages
 
 When one of these falls short, the fix belongs there, not in a copy here.
 

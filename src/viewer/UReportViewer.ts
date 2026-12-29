@@ -10,6 +10,7 @@ import '@iyulab/components/skeleton';
 import '@iyulab/chat-components';
 import type { MarkedHeading, UMarkedBlock } from '@iyulab/chat-components';
 
+import { contentsOf, safeUrl } from '../body.js';
 import { readReport, type Report } from '../document.js';
 import { bodyFor } from './body.js';
 import { issueYear, momentText, periodText } from './dates.js';
@@ -30,8 +31,6 @@ export interface IssueChangeEventDetail {
 
 type Shown = { is: 'opening' } | { is: 'refused'; why: string } | { is: 'open'; report: Report; value: string; refs: ReturnType<typeof bodyFor>['refs'] };
 
-/** Two contents entries tell nothing the page does not. */
-const FEWEST_CONTENTS = 3;
 const NARROW = 760;
 
 /**
@@ -245,12 +244,8 @@ export class UReportViewer extends UElement {
         })}</ol></section>` : nothing}`;
   }
 
-  /** The two highest levels the text uses. */
   private contents(): MarkedHeading[] {
-    if (this.shown.is !== 'open' || this.shown.report.state === 'failed') return [];
-    const top = Math.min(...this.headings.map(({ level }) => level));
-    const entries = this.headings.filter(({ level, text }) => level <= top + 1 && text !== '');
-    return entries.length < FEWEST_CONTENTS ? [] : entries;
+    return this.shown.is === 'open' && this.shown.report.state !== 'failed' ? contentsOf(this.headings) : [];
   }
 
   private renderContents(entries: MarkedHeading[]): TemplateResult {
@@ -307,11 +302,6 @@ export class UReportViewer extends UElement {
   private closeDrawer(): void {
     this.drawer = undefined;
   }
-}
-
-/** Sources can come from outside: only addresses that open a page are links. */
-function safeUrl(url: string | undefined): string | undefined {
-  return url !== undefined && /^https?:\/\//i.test(url) ? url : undefined;
 }
 
 declare global {

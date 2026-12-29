@@ -41,6 +41,10 @@
     "./viewer": {
       "types": "./src/viewer.d.ts",
       "import": "./src/viewer.js"
+    },
+    "./static": {
+      "types": "./src/static.d.ts",
+      "import": "./src/static.js"
     }
   },
   "scripts": {
@@ -55,7 +59,9 @@
     "@microsoft/api-extractor": "^7.60.2",
     "@types/node": "^26.6.11",
     "@vitest/browser-playwright": "^5.1.2",
+    "katex": "^0.19.1",
     "lit": "^3.3.3",
+    "marked": "^18.4.1",
     "typescript": "^6.0.2",
     "vite": "^8.4.2",
     "vite-plugin-dts": "^5.1.2",
@@ -64,7 +70,9 @@
   "peerDependencies": {
     "@iyulab/chat-components": ">=0.33.0",
     "@iyulab/components": "^4.2.0",
-    "lit": "^3.3.3"
+    "katex": "^0.19.1",
+    "lit": "^3.3.3",
+    "marked": "^18.4.1"
   },
   "peerDependenciesMeta": {
     "@iyulab/chat-components": {
@@ -74,6 +82,12 @@
       "optional": true
     },
     "lit": {
+      "optional": true
+    },
+    "katex": {
+      "optional": true
+    },
+    "marked": {
       "optional": true
     }
   }
