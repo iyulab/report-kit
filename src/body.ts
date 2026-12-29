@@ -4,8 +4,8 @@ import { findFences, linesOf } from './fences.js';
 
 /** Code, an escaped bracket, or `[n]` that is neither a link nor the name of one. */
 const MARK = /(?<!`)(`+)(?!`)[^]*?(?<!`)\1(?!`)|\\\[|\[(\d{1,3})\](?!\(|:|\[(?!\d{1,3}\]))/g;
-/** The markdown block drops these too, and places are counted without them. */
-const NO_WIDTH = /[\u200B-\u200D\u2060\uFEFF]/g;
+/** The markdown block drops these too, and places are counted without them. A joiner (U+200D) stays: it holds an emoji together. */
+const NO_WIDTH = /[\u200B\u200C\u200E\u200F\uFEFF]/g;
 
 /** The place of a citation in the text, and the index of the source it names. */
 export interface Citation {

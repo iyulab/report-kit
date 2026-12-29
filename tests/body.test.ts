@@ -23,6 +23,10 @@ it('counts places without the characters the viewer drops', () => {
   expect(bodyFor('a\u200Bb[1]', 'Title', SOURCES)).toMatchObject({ value: 'ab', refs: [{ endIndex: 2 }] });
 });
 
+it('keeps an emoji made of several together', () => {
+  expect(bodyFor('👨\u200D👩\u200D👧[1]', 'Title', SOURCES)).toMatchObject({ value: '👨\u200D👩\u200D👧', refs: [{ endIndex: 8 }] });
+});
+
 it('drops a first heading that repeats the title, and only that', () => {
   expect(plain('\n# **Title** #\n\ntext')).toBe('\ntext');
   expect(plain('# Other\n\n# Title')).toBe('# Other\n\n# Title');
