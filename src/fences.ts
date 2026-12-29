@@ -24,6 +24,22 @@ const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 
 export const linesOf = (text: string): string[] => text.split(/\r\n|\n|\r/);
 
+/**
+ * Tells whether an end of `line` is a rule. Only the end that holds one mark and blanks can be, and that is found once: trying the
+ * whole pattern at every mark of a long nested list takes the square of its length.
+ */
+function ruleIn(line: string): (rest: string) => boolean {
+  let from = line.length;
+  let mark = '';
+  for (; from > 0; from--) {
+    const c = line[from - 1];
+    if (c === ' ' || c === '\t' || c === mark) continue;
+    if (mark || !'-*_'.includes(c)) break;
+    mark = c;
+  }
+  return (rest) => mark !== '' && line.length - rest.length >= from && RULE.test(rest);
+}
+
 const indentOf = (line: string): number => /^ */.exec(line)![0].length;
 
 /** A quote, or a list item whose content is indented by so many columns. */
@@ -66,6 +82,7 @@ export function findFences(text: string): Fence[] {
   lines.forEach((line, at) => {
     // A tab reaches the next column that is a multiple of four.
     const start = line.replace(/^[ \t]+/, (space) => [...space].reduce((s, c) => s + (c === '\t' ? ' '.repeat(4 - (s.length % 4)) : c), ''));
+    const isRule = ruleIn(start);
     let { entered, rest } = enter(start, containers);
     if (current) {
       if (entered === containers.length) {
@@ -77,10 +94,10 @@ export function findFences(text: string): Fence[] {
       end(at - 1, false);
     }
 
-    const begins = [QUOTE, LIST_ITEM, OPENING, HEADING, RULE].some((mark) => mark.test(rest));
+    const begins = [QUOTE, LIST_ITEM, OPENING, HEADING].some((mark) => mark.test(rest)) || isRule(rest);
     if (entered < containers.length && paragraph && !begins && rest.trim() !== '') return;
     containers = containers.slice(0, entered);
-    while (!RULE.test(rest)) {
+    while (!isRule(rest)) {
       const mark = QUOTE.exec(rest) ?? LIST_ITEM.exec(rest);
       if (!mark) break;
       // An item without content yet: what follows stands one column after the mark.
@@ -95,7 +112,7 @@ export function findFences(text: string): Fence[] {
       current = { fence: { lang, body: '', from: at, to: at, open: true, infoAt: line.length - info.length }, marks, indent: own.length, body: [] };
       return;
     }
-    paragraph = rest.trim() !== '' && !HEADING.test(rest) && !RULE.test(rest) && (paragraph || indentOf(rest) < 4);
+    paragraph = rest.trim() !== '' && !HEADING.test(rest) && !isRule(rest) && (paragraph || indentOf(rest) < 4);
   });
   if (current) end(lines.length - 1, true);
   return fences;

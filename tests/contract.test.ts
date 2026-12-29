@@ -55,7 +55,7 @@ describe('beyond the shared cases', () => {
   });
 
   it('a long text is read in good time', () => {
-    const text = `${'`a '.repeat(20_000)}\n${'> '.repeat(5_000)}\n${'- '.repeat(5_000)}x\n${'<think>'.repeat(5_000)}`;
+    const text = `${'`a '.repeat(20_000)}\n${'> '.repeat(5_000)}\n${'- '.repeat(20_000)}x\n${'- '.repeat(20_000)}x -\n${'<think>'.repeat(5_000)}`;
     const start = performance.now();
     cleanBody(text);
     checkReport(text);

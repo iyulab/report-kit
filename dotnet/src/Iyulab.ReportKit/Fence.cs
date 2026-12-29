@@ -40,7 +40,11 @@ internal sealed partial record Fence(string Lang, string Body, int From, int To,
         for (var at = 0; at < lines.Length; at++)
         {
             var line = lines[at];
-            var (entered, rest) = Enter(SpacesForTabs(line), containers);
+            var start = SpacesForTabs(line);
+            var ruleFrom = RuleFrom(start);
+            var (entered, rest) = Enter(start, containers);
+            bool IsRule(string text) => start.Length - text.Length >= ruleFrom && Rule().IsMatch(text);
+
             if (current is not null)
             {
                 if (entered == containers.Count)
@@ -123,9 +127,24 @@ internal sealed partial record Fence(string Lang, string Body, int From, int To,
         return text.Append(line, at, line.Length - at).ToString();
     }
 
-    /// <summary>Looks at the end first: trying the whole pattern at every mark of a long nested list takes the square of its length.</summary>
-    private static bool IsRule(string line) =>
-        line.AsSpan().TrimEnd(" \t") is [.., '-' or '*' or '_'] && Rule().IsMatch(line);
+    /// <summary>
+    /// Where the end of a line begins that holds one mark and blanks: only there can a rule be. It is found once, because trying the
+    /// whole pattern at every mark of a long nested list takes the square of its length.
+    /// </summary>
+    private static int RuleFrom(string line)
+    {
+        var from = line.Length;
+        var mark = '\0';
+        for (; from > 0; from--)
+        {
+            var c = line[from - 1];
+            if (c is ' ' or '\t' || (c == mark && mark != '\0')) continue;
+            if (mark != '\0' || c is not ('-' or '*' or '_')) break;
+            mark = c;
+        }
+
+        return mark == '\0' ? int.MaxValue : from;
+    }
 
     private static int IndentOf(string line)
     {

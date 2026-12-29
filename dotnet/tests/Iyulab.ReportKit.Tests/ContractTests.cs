@@ -142,7 +142,7 @@ internal static class ContractTests
         ("a long text is read in good time", () =>
         {
             static string Times(string text, int count) => string.Concat(Enumerable.Repeat(text, count));
-            var text = $"{Times("`a ", 20_000)}\n{Times("> ", 5_000)}\n{Times("- ", 5_000)}x\n{Times("<think>", 5_000)}";
+            var text = $"{Times("`a ", 20_000)}\n{Times("> ", 5_000)}\n{Times("- ", 5_000)}x\n{Times("- ", 5_000)}x -\n{Times("<think>", 5_000)}";
             var clock = Stopwatch.StartNew();
             ReportBody.Clean(text);
             ReportBody.Check(text);
