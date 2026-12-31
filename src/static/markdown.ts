@@ -1,9 +1,9 @@
 import { Marked, Parser, Tokenizer, type Token, type Tokens } from 'marked';
-import { cjkFriendlyEmphasis } from '@iyulab/chat-components/dist/utilities/cjkFriendlyEmphasis.js';
-import { markedKatex, type KatexRenderer } from '@iyulab/chat-components/dist/utilities/markedKatex.js';
-import { extractRefPlaceholders, stripRefPlaceholders } from '@iyulab/chat-components/dist/utilities/HtmlPlaceholder.js';
-import { escapeHtmlText, sanitizeHref } from '@iyulab/chat-components/dist/utilities/sanitizers.js';
-import { slugOf } from '@iyulab/chat-components/dist/utilities/inPageLinks.js';
+import { cjkFriendlyEmphasis } from '@iyulab/chat-components/utilities/cjk-friendly-emphasis';
+import { markedKatex, type KatexRenderer } from '@iyulab/chat-components/utilities/marked-katex';
+import { extractRefPlaceholders, stripRefPlaceholders } from '@iyulab/chat-components/utilities/html-placeholder';
+import { escapeHtmlText, sanitizeHref } from '@iyulab/chat-components/utilities/sanitizers';
+import { slugOf } from '@iyulab/chat-components/utilities/in-page-links';
 import type { Citation } from '../body.js';
 
 /** A heading of the text, for a table of contents. */

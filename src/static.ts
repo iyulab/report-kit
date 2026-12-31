@@ -1,4 +1,4 @@
-import { escapeHtmlText as escape } from '@iyulab/chat-components/dist/utilities/sanitizers.js';
+import { escapeHtmlText as escape } from '@iyulab/chat-components/utilities/sanitizers';
 import { contentsOf, readBody, safeUrl } from './body.js';
 import { readReport, type Report } from './document.js';
 import { momentText, periodText } from './static/dates.js';
