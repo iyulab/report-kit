@@ -5,6 +5,10 @@ be made. And the [document contract](https://github.com/iyulab/report-kit#the-do
 
 **Status: early.** Only prereleases, and the shape may still change between them. .NET 10 or later, no dependencies.
 
+```
+dotnet add package Iyulab.ReportKit --prerelease
+```
+
 ## Issues
 
 ```csharp

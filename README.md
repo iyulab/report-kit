@@ -3,8 +3,8 @@
 A shared home for reports that are written on a schedule and read in an app: one document contract, a viewer, static output, and
 the bookkeeping of when each issue is due.
 
-**Status: early.** The document contract, the viewer, the static output and the issues are written and tested. Nothing is published
-yet.
+**Status: early.** The document contract, the viewer, the static output and the issues are written and tested. The .NET library is on
+NuGet as a prerelease, [`Iyulab.ReportKit`](https://www.nuget.org/packages/Iyulab.ReportKit); the npm package is not published yet.
 
 ## What it is for
 
