@@ -41,7 +41,8 @@ header h1 { margin: 0; font-size: 28px; line-height: 38px; letter-spacing: -.01e
 .body th { background: var(--ground); }
 .body .right { text-align: end; } .body .center { text-align: center; }
 .body figure { overflow-x: auto; break-inside: avoid; }
-.body figure svg { display: block; max-width: 100%; height: auto; }
+.body figure svg { display: block; min-width: calc(var(--width, 0px) * .8); max-width: 100%; height: auto; }
+.body figure figure:last-child { margin-bottom: 0; }
 .body figcaption { margin-bottom: 8px; font-size: 14px; font-weight: 600; line-height: 20px; }
 .cite { font-size: 12px; line-height: 0; }
 .cite a { padding: 0 1px; text-decoration: none; }
@@ -59,6 +60,7 @@ header h1 { margin: 0; font-size: 28px; line-height: 38px; letter-spacing: -.01e
   .contents { display: none; }
   .body pre { white-space: pre-wrap; }
   .body .table, .body pre, .body figure { overflow: visible; }
+  .body figure svg { min-width: 0; }
   tr, .sources li { break-inside: avoid; }
   thead { display: table-header-group; }
   .sources a[href]::after { content: " (" attr(href) ")"; font-size: 12px; }

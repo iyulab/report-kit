@@ -128,9 +128,42 @@ place it stands in, not by the window — give that place a height.
 Files from before there was a header open as they are. Give the name of the file as `issue` (`20261220-0600` sorts by time) and `made` as well,
 to have a date in the list instead of that name.
 
-Which fences are drawn is up to [`@iyulab/chat-components`](https://github.com/iyulab/node-chat-components): import its block entries once. Print
-puts only the report on paper, whatever stands around it. Words come in English and Korean; add a language with
+`/viewer` draws `mermaid`. Import `@iyulab/report-kit/viewer/figures` instead to draw [every figure](#figures). Print puts only the report on paper, whatever stands around it. Words come in English and Korean; add a language with
 `messages.register(locale, table)`.
+
+## Figures
+
+```bash
+npm install @iyulab/u-widgets echarts @iyulab/declart-web mermaid @iyulab/u-scene       # or some of them
+```
+
+| To show | Fence | Drawn by |
+|---|---|---|
+| Numbers: a course over time, categories, the few figures a report opens with, states | `u-widget` | [`@iyulab/u-widgets`](https://github.com/iyulab/u-widgets) |
+| A process, a structure, causes, periods, a comparison | `declart` | [`declart`](https://github.com/iyulab/declart) |
+| Steps that branch and join, messages between parties, tasks with dates, records and their relations | `mermaid` | [`mermaid`](https://mermaid.js.org) |
+| A shape or a position with its dimensions, to scale | `u-scene` | [`@iyulab/u-scene`](https://github.com/iyulab/u-scene) |
+| Exact values to look up | a Markdown table | |
+
+The model that writes, the check, and the file have to agree on what can be drawn. `loadFigures()` gives all three from one place:
+
+```ts
+import { checkReport, cleanBody, demoteBlocks } from '@iyulab/report-kit';
+import { loadFigures } from '@iyulab/report-kit/figures';
+import { renderReport } from '@iyulab/report-kit/static';
+
+const { prompt, fences, draw } = await loadFigures();      // or loadFigures(['u-widget', 'mermaid'], { locale: 'ko' })
+
+const answer = await askModel(`${yourInstructions}\n\n${prompt}`);     // which figure suits what, and how each is written
+let body = cleanBody(answer);
+const problems = checkReport(body, { fences });            // a fence passes when it can really be drawn
+body = demoteBlocks(body, fences);                         // the others stay readable, as code
+const html = await renderReport({ ...report, body }, { draw });
+```
+
+- The engines are loaded once, so keep the result. None of them needs a browser; `declart` and `u-scene` need Node 24 or newer.
+- What a model may declare is what a chat answer may: data and labels. Buttons, forms, links, pictures and raw engine options are not drawn.
+- In the static file, a widget that is not a chart stands as a table of its values: metrics, gauges, states, steps.
 
 ## The static file
 
@@ -140,19 +173,13 @@ npm install @iyulab/report-kit marked        # and katex, when your reports have
 
 ```ts
 import { writeFile } from 'node:fs/promises';
+import { loadFigures } from '@iyulab/report-kit/figures';
 import { renderReport } from '@iyulab/report-kit/static';
-import { render } from '@iyulab/declart';
-import { renderToSvgString } from '@iyulab/u-widgets/static';
 
+const { draw } = await loadFigures(undefined, { locale: 'ko' });
 const html = await renderReport(text, {       // the document, or what readReport gave
   locale: 'ko',
-  draw: {
-    declart: (body) => render(body),
-    'u-widget': (body) => {
-      const spec = JSON.parse(body);
-      return { svg: renderToSvgString(spec, { width: 720, locale: 'ko' }), caption: spec.title };
-    },
-  },
+  draw,                                       // add your own: { ...draw, plan: (body) => svg }
   onUndrawn: (fence, reason) => console.warn(fence, reason),
 });
 await writeFile('2026-W51.html', html);
@@ -163,14 +190,14 @@ runs no script and asks no server for anything, and the same document always giv
 
 | Option | |
 |---|---|
-| `draw` | What draws a fence, by its name: `(body) => svg`, or `{ svg, caption }`; a promise is fine. The SVG goes in as it is, so use an engine that escapes what it draws |
+| `draw` | What draws a fence, by its name: `(body) => svg`, or `{ svg, caption }`, or `{ table: { head?, rows }, caption }` for values without a picture; a promise is fine. The SVG goes in as it is, so use an engine that escapes what it draws |
 | `onUndrawn` | Told `(fence, reason)` when `draw` threw or gave nothing. The reader gets the text of the fence as code |
 | `locale` | Language of the words around the text and of dates. `en` (default) and `ko` are there |
 | `words` | Words for another language, or instead of ours |
 | `image` | `(src) => address`: where an image is shown from, usually a `data:` address. Without it, an image that is not in the text itself is a link |
 
-- A fence without an entry in `draw` is shown as code. That holds for `mermaid`, which cannot draw without a browser, and for the widgets of
-  u-widgets that are not charts.
+- A fence without an entry in `draw` is shown as code.
+- On a phone, a wide drawing shrinks as far as its words can be read and scrolls sideways from there.
 - Times stand as in the document, with their offset: a file cannot know where its reader is.
 - The page is light only, since drawings are made for one ground.
 
@@ -182,7 +209,7 @@ report-kit assembles; it does not draw.
   in a chat answer draws the same way in a report. The static file reads text by its rules too; they are built in, so a server that only
   writes files does not install it.
 - [`@iyulab/u-widgets`](https://github.com/iyulab/u-widgets) — charts and figures
-- [`declart`](https://github.com/iyulab/declart) — diagrams
+- [`declart`](https://github.com/iyulab/declart) and [`mermaid`](https://mermaid.js.org) — diagrams
 - [`@iyulab/u-scene`](https://github.com/iyulab/u-scene) — engineering scenes
 
 When one of these falls short, the fix belongs there, not in a copy here.

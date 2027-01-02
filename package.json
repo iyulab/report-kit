@@ -30,7 +30,10 @@
   },
   "sideEffects": [
     "./dist/viewer.js",
+    "./dist/viewer-figures.js",
+    "./dist/share-*.js",
     "./src/viewer.ts",
+    "./src/viewer-figures.ts",
     "./src/viewer/*.ts"
   ],
   "exports": {
@@ -45,6 +48,14 @@
     "./static": {
       "types": "./src/static.d.ts",
       "import": "./src/static.js"
+    },
+    "./viewer/figures": {
+      "types": "./src/viewer-figures.d.ts",
+      "import": "./src/viewer-figures.js"
+    },
+    "./figures": {
+      "types": "./src/figures.d.ts",
+      "import": "./src/figures.js"
     }
   },
   "scripts": {
@@ -56,12 +67,17 @@
   "devDependencies": {
     "@iyulab/chat-components": ">=0.33.0",
     "@iyulab/components": "^4.2.0",
+    "@iyulab/declart-web": "^0.28.0",
+    "@iyulab/u-scene": "^0.9.0",
+    "@iyulab/u-widgets": "^0.62.0",
     "@microsoft/api-extractor": "^7.61.3",
     "@types/node": "^26.6.12",
     "@vitest/browser-playwright": "^5.1.2",
+    "echarts": "^6.1.0",
     "katex": "^0.19.5",
     "lit": "^3.3.3",
     "marked": "^18.4.5",
+    "mermaid": "^13.0.0",
     "typescript": "^6.0.2",
     "vite": "^8.4.6",
     "vite-plugin-dts": "^5.1.2",
@@ -70,9 +86,14 @@
   "peerDependencies": {
     "@iyulab/chat-components": ">=0.33.0",
     "@iyulab/components": "^4.2.0",
+    "@iyulab/declart-web": ">=0.27.0 <1.0.0",
+    "@iyulab/u-scene": ">=0.9.0 <1.0.0",
+    "@iyulab/u-widgets": ">=0.54.0 <1.0.0",
+    "echarts": "^5.5.0 || ^6.0.0",
     "katex": "^0.19.1",
     "lit": "^3.3.3",
-    "marked": "^18.4.1"
+    "marked": "^18.4.1",
+    "mermaid": "^13.0.0"
   },
   "peerDependenciesMeta": {
     "@iyulab/chat-components": {
@@ -81,13 +102,28 @@
     "@iyulab/components": {
       "optional": true
     },
-    "lit": {
+    "@iyulab/declart-web": {
+      "optional": true
+    },
+    "@iyulab/u-scene": {
+      "optional": true
+    },
+    "@iyulab/u-widgets": {
+      "optional": true
+    },
+    "echarts": {
       "optional": true
     },
     "katex": {
       "optional": true
     },
+    "lit": {
+      "optional": true
+    },
     "marked": {
+      "optional": true
+    },
+    "mermaid": {
       "optional": true
     }
   }

@@ -81,7 +81,9 @@ it('stands in a window of any width without a side scroll, with its contents bes
     expect(nav.left >= main.right, `${width}`).toBe(width === 1400);
     expect(nav.top).toBeGreaterThan(doc.querySelector('h1')!.getBoundingClientRect().top - 40);
     if (width < 1400) expect(nav.top).toBeGreaterThanOrEqual(doc.querySelector('header')!.getBoundingClientRect().bottom);
-    expect(svg.width).toBeLessThanOrEqual(main.width);
+    // No smaller than its words can be read at: from there it scrolls in its own place.
+    expect(svg.width).toBeCloseTo(Math.max(main.width, 720), 0);
+    expect(doc.querySelector('figure')!.getBoundingClientRect().width).toBeLessThanOrEqual(main.width);
     expect(Math.abs(svg.width / svg.height - 3)).toBeLessThan(0.05);
   }
 });

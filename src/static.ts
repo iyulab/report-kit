@@ -9,8 +9,14 @@ import { WORDS, type ReportMessageKey } from './words.js';
 
 export type { Report, ReportMessageKey };
 
-/** A drawing: the SVG, and words to stand over it when the drawing does not say its own title. */
-export type Drawing = string | { svg: string; caption?: string };
+/** What a figure is made of when it is not a picture: its values, as text. The first cell of a row names it. */
+export interface FigureTable {
+  head?: readonly string[];
+  rows: readonly (readonly string[])[];
+}
+
+/** A drawing: the SVG — or its values, or several drawings that belong together — and words to stand over it when it does not say its own title. */
+export type Drawing = string | ({ caption?: string } & ({ svg: string } | { table: FigureTable } | { parts: readonly Drawing[] }));
 
 /** Draws the text inside a fence. Throw, or return `undefined`, when it cannot be drawn: the reader gets the text as code. */
 export type DrawFence = (body: string) => Drawing | undefined | Promise<Drawing | undefined>;
@@ -38,6 +44,28 @@ export interface StaticOptions {
 const sourceId = (index: number) => `source.${index + 1}`;
 const DATA_IMAGE = /^data:image\/[a-z0-9.+-]+[;,]/i;
 
+function figure(drawing: Drawing, prefix: () => string): string {
+  const given = typeof drawing === 'string' ? { svg: drawing } : drawing;
+  const caption = given.caption ? `<figcaption>${escape(given.caption)}</figcaption>` : '';
+  if ('parts' in given) return `<figure>${caption}${given.parts.map((part) => figure(part, prefix)).join('')}</figure>`;
+  if ('table' in given) {
+    const { head, rows } = given.table;
+    const cells = (row: readonly string[]) => row.map((cell, i) => (i === 0 ? `<th scope="row">${escape(cell)}</th>` : `<td>${escape(cell)}</td>`)).join('');
+    return `<figure>${caption}<table>${head ? `<thead><tr>${head.map((cell) => `<th scope="col">${escape(cell)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map((row) => `<tr>${cells(row)}</tr>`).join('')}</tbody></table></figure>`;
+  }
+  const inline = inlineSvg(given.svg, prefix());
+  if (inline === undefined) throw new Error(given.svg ? 'What it was drawn as is not an SVG.' : 'Nothing was drawn.');
+  const width = widthOf(inline);
+  return `<figure${width ? ` style="--width:${width}px"` : ''}>${caption}${inline}</figure>`;
+}
+
+/** The width a drawing was made for: on a phone it shrinks only as far as its words can be read, and scrolls from there. */
+function widthOf(svg: string): number | undefined {
+  const mark = /^<svg(?:"[^"]*"|'[^']*'|[^"'>])*>/i.exec(svg)?.[0] ?? '';
+  const width = Number(/\swidth=["'](\d+(?:\.\d+)?)(?:px)?["']/.exec(mark)?.[1] ?? /\sviewBox=["']\s*[\d.-]+[\s,]+[\d.-]+[\s,]+([\d.]+)/.exec(mark)?.[1]);
+  return width > 0 ? Math.round(width) : undefined;
+}
+
 /**
  * Makes one HTML file of a report: no script, nothing to fetch, the same text always giving the same file. It shows what
  * `<u-report-viewer>` shows.
@@ -58,13 +86,9 @@ export async function renderReport(report: Report | string, options: StaticOptio
     image: (src) => image?.(src) ?? (DATA_IMAGE.test(src.trim()) ? src.trim() : undefined),
     fence: async (lang, text) => {
       if (!Object.hasOwn(draw, lang)) return undefined;
-      const prefix = `d${++drawings}-`;
       try {
         const drawing = await draw[lang](text);
-        const { svg, caption } = typeof drawing === 'object' ? drawing : { svg: drawing ?? '', caption: undefined };
-        const inline = inlineSvg(svg, prefix);
-        if (inline === undefined) throw new Error(svg ? 'What it was drawn as is not an SVG.' : 'Nothing was drawn.');
-        return `<figure>${caption ? `<figcaption>${escape(caption)}</figcaption>` : ''}${inline}</figure>\n`;
+        return `${figure(drawing ?? '', () => `d${++drawings}-`)}\n`;
       } catch (reason) {
         onUndrawn?.(lang, reason);
         return codeBlock(text);

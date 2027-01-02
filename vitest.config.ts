@@ -1,7 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 
-const optimizeDeps = { include: ['katex', 'highlight.js/lib/common'] };
+const optimizeDeps = {
+  include: ['katex', 'highlight.js/lib/common', 'mermaid', '@iyulab/u-widgets', '@iyulab/u-widgets/charts', '@iyulab/u-scene', '@iyulab/u-scene/engineering'],
+  // Bundled, its WebAssembly is not found.
+  exclude: ['@iyulab/declart-web'],
+};
 const browser = (name: 'chromium' | 'webkit', port: number) => ({
   optimizeDeps,
   test: {

@@ -4,6 +4,11 @@
 
 ### Added
 
+- **`/figures` — `loadFigures()`**: charts and figures (`u-widget`), diagrams (`declart`, `mermaid`) and engineering scenes (`u-scene`) for
+  a report, from one place — what to tell the model about them, the checks for `checkReport` and `demoteBlocks`, and the drawing for
+  `renderReport`. Needs no browser. Install the engines you use; each is an optional peer.
+- **`/viewer/figures`** — the viewer with all of them turned on.
+- `/static`: a fence may be drawn as a table of values, or as several drawings that belong together. Wide drawings stay readable on a phone.
 - **`/static` — `renderReport()`**: the same report as one HTML file with no script and nothing to fetch, for a mail, an archive or paper. It
   reads a text by the viewer's rules, takes the engines that draw fences from you, and needs no browser. Needs `marked`, and `katex` when
   there are formulas; both stay optional for apps that do not use it.

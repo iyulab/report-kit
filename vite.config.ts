@@ -20,12 +20,12 @@ export default defineConfig({
     emptyOutDir: true,
     minify: false,
     lib: {
-      entry: ['index', 'viewer', 'static'].map((name) => resolve(import.meta.dirname, `src/${name}.ts`)),
+      entry: ['index', 'viewer', 'viewer-figures', 'figures', 'static'].map((name) => resolve(import.meta.dirname, `src/${name}.ts`)),
       formats: ['es'],
       fileName: (_format, entry) => `${entry}.js`,
     },
     // The rules a text is read by come from chat-components and are built in: a server that only writes files installs no web components.
-    rollupOptions: { external: [/^lit/, /^@iyulab\/(?!chat-components\/dist\/)/, 'marked', 'katex'], output: { chunkFileNames: 'share-[hash].js' } },
+    rollupOptions: { external: [/^lit/, /^@iyulab\/(?!chat-components\/(?:utilities\/|fences$))/, 'marked', 'katex', 'mermaid', 'echarts'], output: { chunkFileNames: 'share-[hash].js' } },
   },
   plugins: [
     dts({
